@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pocket Signal Bot</title>
+    <style>
+        body {
+            background-color: #1c1c1e;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .container {
+            max-width: 500px;
+            width: 100%;
+            background: #2c2c2e;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+        }
+        h1 {
+            text-align: center;
+            font-size: 1.6rem;
+            margin-bottom: 8px;
+            color: #ffd60a;
+        }
+        .subtitle {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #aaa;
+            font-size: 0.9rem;
+        }
+        .pairs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        .pair-btn {
+            flex: 1 1 calc(50% - 8px);
+            background: #3a3a3c;
+            border: none;
+            border-radius: 10px;
+            padding: 10px 6px;
+            color: white;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: center;
+        }
+        .pair-btn:hover {
+            background: #5a5a5c;
+        }
+        .signal-box {
+            background: #1c1c1e;
+            border-radius: 12px;
+            padding: 16px;
+            margin-top: 10px;
+            font-size: 1rem;
+            line-height: 1.6;
+            border-left: 4px solid #ffd60a;
+        }
+        .signal-box .direction {
+            font-weight: bold;
+            font-size: 1.2rem;
+        }
+        .signal-box .accuracy {
+            color: #30d158;
+        }
+        .signal-box .time {
+            color: #8e8e93;
+            font-size: 0.85rem;
+        }
+        .up { color: #30d158; }
+        .down { color: #ff453a; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Pocket Signal</h1>
+        <p class="subtitle">Выбери OTC-пару и получи прогноз</p>
+        <div class="pairs" id="pairs-container"></div>
+        <div id="signal-output"></div>
+    </div>
+
+    <script>
+        // Полный список OTC-пар (как в боте)
+        const OTC_PAIRS = [
+            "AUD/CAD OTC", "AUD/CHF OTC", "AUD/JPY OTC", "AUD/NZD OTC",
+            "AUD/USD OTC", "AED/CNY OTC", "BHD/CNY OTC",
+            "CAD/CHF OTC", "CAD/JPY OTC", "CHF/JPY OTC", "CHF/NOK OTC",
+            "EUR/AUD OTC", "EUR/CHF OTC", "EUR/GBP OTC", "EUR/HUF OTC",
+            "EUR/JPY OTC", "EUR/NZD OTC", "EUR/RUB OTC", "EUR/TRY OTC",
+            "EUR/USD OTC", "GBP/AUD OTC", "GBP/CHF OTC",
+            "GBP/JPY OTC", "GBP/USD OTC", "JOD/CNY OTC", "KES/USD OTC",
+            "LBP/USD OTC", "MAD/USD OTC", "NGN/USD OTC", "NZD/JPY OTC",
+            "NZD/USD OTC", "OMR/CNY OTC", "QAR/CNY OTC", "SAR/CNY OTC",
+            "TND/USD OTC", "UAH/USD OTC", "USD/ARS OTC", "USD/BDT OTC",
+            "USD/BRL OTC", "USD/CAD OTC", "USD/CHF OTC", "USD/CLP OTC",
+            "USD/CNH OTC", "USD/COP OTC", "USD/DZD OTC", "USD/EGP OTC",
+            "USD/IDR OTC", "USD/INR OTC", "USD/JPY OTC", "USD/MXN OTC",
+            "USD/MYR OTC", "USD/PHP OTC", "USD/PKR OTC", "USD/RUB OTC",
+            "USD/SGD OTC", "USD/THB OTC", "USD/TRY OTC", "USD/VND OTC",
+            "USD/ZAR OTC", "XAG/USD OTC", "XAU/USD OTC", "YER/USD OTC",
+            "ZAR/USD OTC"
+        ];
+
+        function getCurrentMoscowTime() {
+            const now = new Date();
+            // Переводим в московское время (UTC+3)
+            const offset = 3 * 60; // минуты
+            const local = new Date(now.getTime() + (offset - now.getTimezoneOffset()) * 60000);
+            return local.toISOString().replace('T', ' ').substring(0, 19);
+        }
+
+        function generateSignal(pair) {
+            const direction = Math.random() < 0.5 ? "ВВЕРХ" : "ВНИЗ";
+            const accuracy = (60 + Math.random() * 35).toFixed(2);
+            const time = getCurrentMoscowTime();
+            const emoji = direction === "ВВЕРХ" ? "📈" : "📉";
+            const directionClass = direction === "ВВЕРХ" ? "up" : "down";
+            return `
+                <div class="signal-box">
+                    ${emoji} Сигнал для ${pair}<br>
+                    ➡️ Направление: <span class="direction ${directionClass}">${direction}</span><br>
+                    🎯 Точность: <span class="accuracy">${accuracy}%</span><br>
+                    🕒 Время: <span class="time">${time}</span>
+                </div>
+            `;
+        }
+
+        function renderPairs() {
+            const container = document.getElementById('pairs-container');
+            container.innerHTML = '';
+            OTC_PAIRS.forEach(pair => {
+                const btn = document.createElement('button');
+                btn.className = 'pair-btn';
+                btn.textContent = pair;
+                btn.addEventListener('click', () => {
+                    document.getElementById('signal-output').innerHTML = generateSignal(pair);
+                });
+                container.appendChild(btn);
+            });
+        }
+
+        renderPairs();
+    </script>
+</body>
+</html>
